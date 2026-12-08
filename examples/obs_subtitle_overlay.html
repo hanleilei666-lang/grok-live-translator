@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Grok Live Translator — OBS Bilingual Subtitle Overlay</title>
+  <style>
+    :root {
+      --card-bg: rgba(10, 12, 18, 0.82);
+      --source-color: #f8fafc;
+      --target-color: #38bdf8;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: "Inter", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #subtitle-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 720px;
+      min-width: 320px;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    #subtitle-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .line {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    #source-line {
+      color: var(--source-color);
+      font-size: 26px;
+    }
+
+    #target-line {
+      color: var(--target-color);
+      font-size: 30px;
+      font-weight: 650;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="subtitle-card" class="hidden" aria-live="polite" aria-atomic="true">
+    <div id="source-line" class="line"></div>
+    <div id="target-line" class="line"></div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var card = document.getElementById("subtitle-card");
+      var sourceLine = document.getElementById("source-line");
+      var targetLine = document.getElementById("target-line");
+      var hideTimer = null;
+
+      function render(payload) {
+        if (!payload || typeof payload !== "object") return;
+
+        var source = payload.source || payload.sourceText || "";
+        var target = payload.target || payload.targetText || payload.translation || "";
+
+        sourceLine.textContent = source;
+        targetLine.textContent = target;
+
+        if (source || target) {
+          card.classList.remove("hidden");
+          // Force reflow so repeated messages retrigger the CSS transition.
+          void card.offsetWidth;
+          card.classList.add("visible");
+
+          if (hideTimer) window.clearTimeout(hideTimer);
+          hideTimer = window.setTimeout(function () {
+            card.classList.remove("visible");
+            card.classList.add("hidden");
+          }, 6000);
+        } else {
+          card.classList.remove("visible");
+          card.classList.add("hidden");
+        }
+      }
+
+      // 1) Fast, local, multi-tab delivery via BroadcastChannel (no server needed).
+      if ("BroadcastChannel" in window) {
+        var channel = new BroadcastChannel("grok-live-subtitles");
+        channel.onmessage = function (event) { render(event.data); };
+      }
+
+      // 2) Optional remote delivery: ?ws=ws://127.0.0.1:8765
+      var wsUrl = new URLSearchParams(window.location.search).get("ws");
+      if (wsUrl) {
+        var socket = new WebSocket(wsUrl);
+        socket.onmessage = function (event) {
+          try { render(JSON.parse(event.data)); } catch (_) { /* ignore */ }
+        };
+      }
+
+      // Let OBS run a small test from the browser source console.
+      window.__grokLiveSubtitle = { render: render };
+    })();
+  </script>
+</body>
+</html>

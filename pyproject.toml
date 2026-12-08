@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grok-live-translator"
+version = "0.2.0"
+description = "Real-time low-latency multilingual livestream interpreter, e-commerce danmaku Q&A agent, and OBS bilingual subtitle overlay powered by xAI Grok."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Leilei Han", email = "hanleilei666@gmail.com" },
+]
+keywords = ["grok", "xai", "livestream", "translation", "danmaku", "obs", "subtitles"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+grok-live = "grok_live_translator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["grok_live_translator*"]
+
+[tool.setuptools.package-data]
+grok_live_translator = ["py.typed"]
