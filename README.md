@@ -62,7 +62,7 @@ flowchart LR
 
 ```bash
 # clone
-git clone https://github.com/hanleilei666/grok-live-translator.git
+git clone https://github.com/hanleilei666-lang/grok-live-translator.git
 cd grok-live-translator
 
 # create an environment
